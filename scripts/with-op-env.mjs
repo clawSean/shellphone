@@ -47,7 +47,10 @@ export async function loadBootstrapToken(filename) {
 export async function prepareEnvironment(inputEnv, { a2aToken = false, defaultEnvFile = join(homedir(), '.openclaw/service-env/ai.openclaw.gateway.env') } = {}) {
   const env = { ...inputEnv };
   if (!env.OP_SERVICE_ACCOUNT_TOKEN) env.OP_SERVICE_ACCOUNT_TOKEN = await loadBootstrapToken(env.OPENCLAW_SERVICE_ENV_FILE || defaultEnvFile);
-  if (a2aToken) env.A2A_CODEX_LOCAL_TOKEN = await readOpToken(env.ASK_SEAN_TOKEN_OP_REF, env.ASK_SEAN_OP_BIN || 'op', env);
+  if (a2aToken) {
+    env.A2A_CODEX_LOCAL_TOKEN = await readOpToken(env.ASK_SEAN_TOKEN_OP_REF, env.ASK_SEAN_OP_BIN || 'op', env);
+    if (env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF) env.A2A_CLAWDIA_TOKEN = await readOpToken(env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF, env.ASK_SEAN_OP_BIN || 'op', env);
+  }
   return env;
 }
 

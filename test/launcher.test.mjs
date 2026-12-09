@@ -68,3 +68,14 @@ test('launcher failures sanitize secret-bearing subprocess stderr and file conte
   assert.throws(() => parseArguments(['node', 'test']), /absolute/);
   assert.deepEqual(parseArguments(['--a2a-token', '--', '/usr/bin/node', 'x']), { command: '/usr/bin/node', commandArgs: ['x'], a2aToken: true });
 });
+
+
+test('optional second peer token remains memory-only and distinct', async t => {
+  const f = await fixture(t);
+  const op = join(f.dir, 'op-stub');
+  await writeFile(op, `#!${process.execPath}\nif (!process.env.OP_SERVICE_ACCOUNT_TOKEN || process.argv[2] !== 'read') process.exit(7); const ref=process.argv[3]; if(ref==='op://Test/Codex/password') process.stdout.write('codex_SYNTHETIC'); else if(ref==='op://Test/Second/password') process.stdout.write('second_SYNTHETIC'); else process.exit(8);\n`, { mode: 0o700 });
+  const env = await prepareEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: synthetic, ASK_SEAN_TOKEN_OP_REF: 'op://Test/Codex/password', ASK_SEAN_CLAWDIA_TOKEN_OP_REF: 'op://Test/Second/password', ASK_SEAN_OP_BIN: op }, { a2aToken: true });
+  assert.equal(env.A2A_CODEX_LOCAL_TOKEN, 'codex_SYNTHETIC');
+  assert.equal(env.A2A_CLAWDIA_TOKEN, 'second_SYNTHETIC');
+  await assert.rejects(prepareEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: synthetic, ASK_SEAN_TOKEN_OP_REF: 'op://Test/Codex/password', ASK_SEAN_CLAWDIA_TOKEN_OP_REF: 'op://Test/Missing/password', ASK_SEAN_OP_BIN: op }, { a2aToken: true }), /1Password token lookup failed/);
+});
