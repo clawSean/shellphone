@@ -1,5 +1,7 @@
 # shellphone 🦞📞
 
+![A lobster resting on a rotary telephone in place of the handset](assets/banner.jpg)
+
 ![Node](https://img.shields.io/badge/Node-22.15%2B-339933?logo=node.js&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-stdio-blue)
 ![A2A](https://img.shields.io/badge/A2A-1.0-purple)
@@ -11,6 +13,8 @@
 > it art. See the [Lobster Telephone at Tate](https://www.tate.org.uk/art/artworks/dali-lobster-telephone-t03257)
 > or read [the story on Wikipedia](https://en.wikipedia.org/wiki/Lobster_Telephone).
 > He never explained how to place a call on it. This repo does.
+>
+> The banner above is an original illustration made for this project, in homage.
 
 shellphone is a small MCP server that lets Codex, Claude or any MCP client pick
 up the lobster and call an [OpenClaw](https://docs.openclaw.ai) agent over its
