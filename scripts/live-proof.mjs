@@ -5,8 +5,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { agentSlug, toolNames } from '../src/config.mjs';
 
-const client = new Client({ name: 'ask-sean-live-proof', version: '1.0.0' });
+const tools = toolNames(agentSlug(process.env));
+
+const client = new Client({ name: 'shellphone-live-proof', version: '1.0.0' });
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [fileURLToPath(new URL('../src/server.mjs', import.meta.url))],
@@ -23,31 +26,31 @@ async function finish(task) {
   const deadline = Date.now() + 240000;
   while (!task.done && Date.now() < deadline) {
     await sleep(4000);
-    task = await call('get_sean_task', { task_id: task.task_id });
+    task = await call(tools.get, { task_id: task.task_id });
   }
   assert.equal(task.state, 'TASK_STATE_COMPLETED');
   return task;
 }
 try {
   await client.connect(transport);
-  const tools = await client.listTools();
-  assert.deepEqual(tools.tools.map(t => t.name).sort(), ['ask_sean', 'get_sean_task']);
+  const listed = await client.listTools();
+  assert.deepEqual(listed.tools.map(t => t.name).sort(), [tools.ask, tools.get].sort());
   const marker = `lobster-${randomUUID()}`;
   const request = { message: `This is an authorized A2A connectivity test. Do not use tools or write files. Remember the exact test phrase ${marker} in this conversation only. Reply with that phrase only.`, message_id: randomUUID(), wait_seconds: 0 };
-  const first = await call('ask_sean', request);
+  const first = await call(tools.ask, request);
   assert.ok(first.task_id && first.context_id);
   receipts.push({ check: 'async_submission', task_id: first.task_id, state: first.state });
   const completed = await finish(first);
   assert.ok(completed.reply.includes(marker), 'Initial answer missing challenge');
-  const duplicate = await call('ask_sean', request);
+  const duplicate = await call(tools.ask, request);
   assert.equal(duplicate.task_id, first.task_id, 'Duplicate started different task');
   receipts.push({ check: 'same_message_deduplicated', task_id: duplicate.task_id });
   await sleep(4000);
-  const follow = await finish(await call('ask_sean', { message: 'Without using tools, repeat the exact test phrase I asked you to remember in the previous turn. Reply with the phrase only.', context_id: first.context_id, wait_seconds: 0 }));
+  const follow = await finish(await call(tools.ask, { message: 'Without using tools, repeat the exact test phrase I asked you to remember in the previous turn. Reply with the phrase only.', context_id: first.context_id, wait_seconds: 0 }));
   assert.ok(follow.reply.includes(marker), 'Context continuity failed');
   receipts.push({ check: 'followup_context', task_id: follow.task_id, context_id: follow.context_id });
   await sleep(4000);
-  const reread = await call('get_sean_task', { task_id: first.task_id });
+  const reread = await call(tools.get, { task_id: first.task_id });
   assert.equal(reread.reply, completed.reply);
   receipts.push({ check: 'original_task_retrievable', task_id: reread.task_id });
   // Record synthetic proof only, never credentials or unrelated agent content.

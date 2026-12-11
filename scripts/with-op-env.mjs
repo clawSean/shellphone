@@ -5,9 +5,11 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readOpToken } from '../src/a2a.mjs';
+import { setting } from '../src/config.mjs';
 
 const TOKEN_LITERAL = /^[A-Za-z0-9_./+=:-]+$/;
 const MAX_ENV_BYTES = 1024 * 1024;
+const ENV_NAME = /^[A-Z][A-Z0-9_]{0,63}$/;
 
 // Deliberately not a shell parser: only the generated literal token assignment
 // is accepted. Nothing from another variable or a shell expression is evaluated.
@@ -48,8 +50,13 @@ export async function prepareEnvironment(inputEnv, { a2aToken = false, defaultEn
   const env = { ...inputEnv };
   if (!env.OP_SERVICE_ACCOUNT_TOKEN) env.OP_SERVICE_ACCOUNT_TOKEN = await loadBootstrapToken(env.OPENCLAW_SERVICE_ENV_FILE || defaultEnvFile);
   if (a2aToken) {
-    env.A2A_CODEX_LOCAL_TOKEN = await readOpToken(env.ASK_SEAN_TOKEN_OP_REF, env.ASK_SEAN_OP_BIN || 'op', env);
-    if (env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF) env.A2A_CLAWDIA_TOKEN = await readOpToken(env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF, env.ASK_SEAN_OP_BIN || 'op', env);
+    const opBin = setting(env, 'OP_BIN') || 'op';
+    // Which Gateway placeholder receives the peer token. The default matches the original install.
+    const target = env.SHELLPHONE_PEER_TOKEN_ENV || 'A2A_CODEX_LOCAL_TOKEN';
+    if (!ENV_NAME.test(target)) throw new Error('Invalid peer token variable name');
+    env[target] = await readOpToken(setting(env, 'TOKEN_OP_REF'), opBin, env);
+    // Optional second peer kept for the original two-peer install.
+    if (env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF) env.A2A_CLAWDIA_TOKEN = await readOpToken(env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF, opBin, env);
   }
   return env;
 }

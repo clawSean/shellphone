@@ -1,7 +1,7 @@
 {
-  "name": "ask-sean-a2a",
-  "version": "0.1.0",
-  "description": "Fixed-peer MCP stdio bridge to an OpenClaw A2A agent",
+  "name": "shellphone",
+  "version": "0.2.0",
+  "description": "A phone line between shells: MCP stdio bridge to an OpenClaw A2A agent",
   "type": "module",
   "private": true,
   "engines": { "node": ">=22.15" },

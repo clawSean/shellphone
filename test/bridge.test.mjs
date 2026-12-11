@@ -149,3 +149,14 @@ test('1Password errors never expose captured stdout/stderr or bootstrap environm
   await assert.rejects(run(process.execPath, [fileURLToPath(new URL('../src/server.mjs', import.meta.url))], { env: { ...process.env, ASK_SEAN_TOKEN_FILE: '', ASK_SEAN_TOKEN_OP_REF: 'op://Test/Item/password', ASK_SEAN_OP_BIN: bin, OP_SERVICE_ACCOUNT_TOKEN: secret } }), e => e.code === 1 && !e.stdout.includes(secret) && !e.stderr.includes(secret) && e.stderr.includes('startup failed'));
   assert.throws(() => new A2AClient({ tokenFile: f.tokenFile, tokenOpRef: 'op://Test/Item/password' }), /exactly one/);
 });
+
+test('shellphone settings name the tools after the configured agent', async (t) => {
+  const f = await fixture(t, (body, res) => reply(res, body, { task: task() }));
+  const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('../src/server.mjs', import.meta.url))], env: { PATH: process.env.PATH, SHELLPHONE_AGENT: 'Morty', SHELLPHONE_TOKEN_FILE: f.tokenFile, SHELLPHONE_ENDPOINT: f.endpoint }, stderr: 'pipe' });
+  const client = new Client({ name: 'test', version: '1.0.0' });
+  await client.connect(transport);
+  t.after(() => client.close());
+  assert.deepEqual((await client.listTools()).tools.map(x => x.name), ['ask_morty', 'get_morty_task']);
+  const answer = await client.callTool({ name: 'ask_morty', arguments: { message: 'Hello', wait_seconds: 0 } });
+  assert.equal(Boolean(answer.isError), false);
+});

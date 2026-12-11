@@ -18,7 +18,7 @@ export function validateEndpoint(value) {
 }
 
 export async function readToken(tokenFile) {
-  if (!tokenFile) throw new Error('ASK_SEAN_TOKEN_FILE is required');
+  if (!tokenFile) throw new Error('SHELLPHONE_TOKEN_FILE is required');
   const info = await stat(tokenFile);
   if (!info.isFile() || (process.platform !== 'win32' && (info.mode & 0o077))) throw new Error('Token file must be a private regular file (chmod 600)');
   const token = (await readFile(tokenFile, 'utf8')).trim();
@@ -39,7 +39,7 @@ export async function readOpToken(opRef, opBin = 'op', env = process.env) {
   }
 }
 
-export function summarize(task, messageId) {
+export function summarize(task, messageId, pollTool = 'the task tool') {
   if (!task || typeof task.id !== 'string' || !task.id || typeof task.status?.state !== 'string') throw new Error('Invalid A2A task response');
   const texts = (task.artifacts ?? []).flatMap(a => a.parts ?? []).filter(p => typeof p.text === 'string').map(p => p.text);
   const statusText = (task.status.message?.parts ?? []).filter(p => typeof p.text === 'string').map(p => p.text).join('\n');
@@ -51,14 +51,15 @@ export function summarize(task, messageId) {
     done: TERMINAL.has(task.status.state),
     reply: texts.join('\n\n'),
     ...(statusText ? { status_message: statusText } : {}),
-    ...(!TERMINAL.has(task.status.state) ? { next_action: 'Poll get_sean_task with this task_id; do not resend as new work.' } : {})
+    ...(!TERMINAL.has(task.status.state) ? { next_action: `Poll ${pollTool} with this task_id; do not resend as new work.` } : {})
   };
 }
 
 export class A2AClient {
   #opToken;
-  constructor({ endpoint = 'http://127.0.0.1:18789/a2a/v1', tokenFile, tokenOpRef, opBin = 'op', pollMs = 3000, requestTimeoutMs = 10000 }) {
-    if (Boolean(tokenFile) === Boolean(tokenOpRef)) throw new Error('Configure exactly one token source: ASK_SEAN_TOKEN_OP_REF or ASK_SEAN_TOKEN_FILE');
+  constructor({ endpoint = 'http://127.0.0.1:18789/a2a/v1', tokenFile, tokenOpRef, opBin = 'op', pollTool = 'the task tool', pollMs = 3000, requestTimeoutMs = 10000 }) {
+    if (Boolean(tokenFile) === Boolean(tokenOpRef)) throw new Error('Configure exactly one token source: SHELLPHONE_TOKEN_OP_REF or SHELLPHONE_TOKEN_FILE');
+    this.pollTool = pollTool;
     this.endpoint = validateEndpoint(endpoint);
     this.tokenFile = tokenFile;
     this.tokenOpRef = tokenOpRef;
@@ -109,7 +110,7 @@ export class A2AClient {
 
   async get(taskId, timeoutMs) {
     if (typeof taskId !== 'string' || !taskId || taskId.length > 256) throw new Error('task_id must be a nonempty string up to 256 characters');
-    const result = summarize(await this.rpc('GetTask', { id: taskId }, timeoutMs));
+    const result = summarize(await this.rpc('GetTask', { id: taskId }, timeoutMs), undefined, this.pollTool);
     if (result.task_id !== taskId) throw new Error('Mismatched A2A task');
     return result;
   }
@@ -126,7 +127,7 @@ export class A2AClient {
         message: { messageId: message_id, role: 'ROLE_USER', parts: [{ text: message }], ...(context_id ? { contextId: context_id } : {}) },
         configuration: { returnImmediately: true }
       }, Math.min(this.requestTimeoutMs, Math.max(1, wait_seconds * 1000 || this.requestTimeoutMs)));
-      result = summarize(response?.task, message_id);
+      result = summarize(response?.task, message_id, this.pollTool);
     } catch (error) {
       return { error: error.message, message_id, ...(context_id ? { context_id } : {}), delivery: 'unconfirmed', next_action: 'If retrying, reuse this message_id with the exact same message and context_id. A timeout does not mean work stopped.' };
     }
@@ -137,7 +138,7 @@ export class A2AClient {
         if (polled.task_id !== result.task_id) throw new Error('Mismatched A2A task');
         result = { ...polled, message_id };
       } catch (error) {
-        return { ...result, polling_error: error.message, next_action: 'Poll get_sean_task later using this task_id; do not start new work.' };
+        return { ...result, polling_error: error.message, next_action: `Poll ${this.pollTool} later using this task_id; do not start new work.` };
       }
     }
     return result;
