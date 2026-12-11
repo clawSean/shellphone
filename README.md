@@ -169,6 +169,22 @@ OpenClaw can deduplicate it while the task is retained.
 - A2A responses are capped at 1 MiB. Failed/rejected/canceled tasks and transport
   errors are surfaced as MCP errors, with retry guidance where appropriate.
 
+## Handing off files
+
+A2A here carries text only; file and binary parts are ignored by the OpenClaw
+plugin. Never paste file bodies through `ask_sean`. Use a shared private GitHub
+repo and send a pointer:
+
+1. Name it `agent-handoff-<login-a>-<login-b>`, both GitHub logins lowercased
+   and sorted alphabetically. Look under both logins; either side may own it.
+2. If absent, the side asked to create it makes it private under its own
+   account and invites the other login.
+3. Before each push or pull, confirm it is private, owned by one of the two
+   logins, and has no other collaborators.
+4. The sender commits and sends repo, path and commit SHA; the receiver fetches
+   that exact commit and confirms. Keep credentials out and keep a short README
+   or index current; no fixed layout is required.
+
 ## Verification
 
 `npm test` runs real local HTTP and stdio MCP protocol tests covering:
