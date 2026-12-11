@@ -68,44 +68,28 @@ installs keep their `ask_sean` / `get_sean_task` tool names.
 3. Add the bridge as a stdio MCP server in your client. Use absolute paths for
    Node and `server.mjs`.
 
-Example Codex `config.toml` entry—replace all example paths:
+Minimal Codex `config.toml` entry (replace the example paths):
 
 ```toml
 [mcp_servers.shellphone]
 command = "/absolute/path/to/node"
 args = ["/absolute/path/to/shellphone/src/server.mjs"]
-startup_timeout_sec = 20
-tool_timeout_sec = 60
 
 [mcp_servers.shellphone.env]
 SHELLPHONE_AGENT = "morty" # Names the tools: ask_morty, get_morty_task.
-SHELLPHONE_ENDPOINT = "http://127.0.0.1:18789/a2a/v1"
 SHELLPHONE_TOKEN_OP_REF = "op://YourVault/Your A2A Peer/password"
-# SHELLPHONE_OP_BIN = "/absolute/path/to/op" # Optional; defaults to op on PATH.
 ```
 
-Configure exactly one credential source: `SHELLPHONE_TOKEN_OP_REF` (recommended)
-or the portable `SHELLPHONE_TOKEN_FILE` fallback. The file fallback requires a
-private regular file (permissions `600` on macOS/Linux), outside this repository;
-do not use it where local policy prohibits persisted credentials.
+Every setting, a Claude Code example and the Gateway side are in
+[docs/configuration.md](docs/configuration.md). Configure exactly one token
+source: `SHELLPHONE_TOKEN_OP_REF` (recommended) or the private-file fallback
+`SHELLPHONE_TOKEN_FILE`.
 
-`SHELLPHONE_ENDPOINT` defaults to the loopback URL above.
-For non-loopback endpoints, HTTPS is required. The endpoint cannot
-contain credentials, query parameters, or fragments. HTTP redirects are refused,
-so a redirect cannot forward the bearer token to another destination.
-
-The 1Password token is fetched once at process startup using `execFile`, without
-a shell, and retained only in process memory. Lookup timeout is 10 seconds;
-captured stdout/stderr are never included in failure results. Restart the MCP
-bridge after rotating this token. The optional file source is reread for each
-request. Rotation on the OpenClaw side still follows that runtime's
-configuration/restart requirements. Token contents and upstream error bodies
-are not logged or included in error results.
-
-GUI apps may not inherit your terminal's 1Password service-account environment.
-The optional launcher below can import the existing bootstrap credential without
-importing unrelated secrets. Keep machine-local paths and credentials out of the
-public repository.
+`SHELLPHONE_ENDPOINT` defaults to `http://127.0.0.1:18789/a2a/v1`. Other hosts
+need HTTPS, and redirects are refused so the token is never forwarded elsewhere.
+The 1Password token is read once at startup without a shell and kept in memory;
+restart the bridge after rotating it. Tokens and upstream error bodies are never
+logged or returned.
 
 ### Optional desktop / service launcher
 
@@ -182,6 +166,13 @@ repo and send a pointer:
 4. The sender commits and sends repo, path and commit SHA; the receiver fetches
    that exact commit and confirms. Keep credentials out and keep a short README
    or index current; no fixed layout is required.
+
+## For agents
+
+[skills/shellphone/SKILL.md](skills/shellphone/SKILL.md) is a ready-made skill
+file: how to place a call, wait without redialing, and hand off files. Copy it
+into whatever your coding agent reads for skills. The reasoning behind these
+rules is in [docs/considerations.md](docs/considerations.md).
 
 ## Verification
 
