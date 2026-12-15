@@ -57,6 +57,14 @@ export async function prepareEnvironment(inputEnv, { a2aToken = false, defaultEn
     env[target] = await readOpToken(setting(env, 'TOKEN_OP_REF'), opBin, env);
     // Optional second peer kept for the original two-peer install.
     if (env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF) env.A2A_CLAWDIA_TOKEN = await readOpToken(env.ASK_SEAN_CLAWDIA_TOKEN_OP_REF, opBin, env);
+    if (env.SHELLPHONE_EXTRA_PEER_TOKEN_OP_REFS) {
+      const refs = JSON.parse(env.SHELLPHONE_EXTRA_PEER_TOKEN_OP_REFS);
+      if (!refs || Array.isArray(refs) || typeof refs !== 'object') throw new Error('Invalid extra peer token references');
+      for (const [name, ref] of Object.entries(refs)) {
+        if (!ENV_NAME.test(name) || name in env || typeof ref !== 'string' || !ref.startsWith('op://')) throw new Error('Invalid extra peer token reference');
+        env[name] = await readOpToken(ref, opBin, env);
+      }
+    }
   }
   return env;
 }

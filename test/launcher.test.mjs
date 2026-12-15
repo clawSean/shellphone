@@ -79,3 +79,16 @@ test('optional second peer token remains memory-only and distinct', async t => {
   assert.equal(env.A2A_CLAWDIA_TOKEN, 'second_SYNTHETIC');
   await assert.rejects(prepareEnvironment({ OP_SERVICE_ACCOUNT_TOKEN: synthetic, ASK_SEAN_TOKEN_OP_REF: 'op://Test/Codex/password', ASK_SEAN_CLAWDIA_TOKEN_OP_REF: 'op://Test/Missing/password', ASK_SEAN_OP_BIN: op }, { a2aToken: true }), /1Password token lookup failed/);
 });
+
+test('additional peer references load distinct tokens without overwriting existing environment', async t => {
+  const f = await fixture(t);
+  const op = join(f.dir, 'op-stub');
+  await writeFile(op, `#!${process.execPath}\nif (process.argv[2] !== 'read') process.exit(7); if (process.argv[3] === 'op://Test/Codex/password') process.stdout.write('codex_SYNTHETIC'); else if (process.argv[3] === 'op://Test/Morty/password') process.stdout.write('morty_SYNTHETIC'); else process.exit(8);\n`, { mode: 0o700 });
+  const base = { OP_SERVICE_ACCOUNT_TOKEN: synthetic, ASK_SEAN_TOKEN_OP_REF: 'op://Test/Codex/password', ASK_SEAN_OP_BIN: op };
+  const env = await prepareEnvironment({ ...base, SHELLPHONE_EXTRA_PEER_TOKEN_OP_REFS: JSON.stringify({ A2A_MORTY_TOKEN: 'op://Test/Morty/password' }) }, { a2aToken: true });
+  assert.equal(env.A2A_CODEX_LOCAL_TOKEN, 'codex_SYNTHETIC');
+  assert.equal(env.A2A_MORTY_TOKEN, 'morty_SYNTHETIC');
+  for (const refs of ['[]', '{"A2A_CODEX_LOCAL_TOKEN":"op://Test/Morty/password"}', '{"A2A_MORTY_TOKEN":"https://bad.example"}', '{"bad name":"op://Test/Morty/password"}']) {
+    await assert.rejects(prepareEnvironment({ ...base, SHELLPHONE_EXTRA_PEER_TOKEN_OP_REFS: refs }, { a2aToken: true }));
+  }
+});

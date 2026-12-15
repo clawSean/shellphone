@@ -16,6 +16,7 @@ Set these in the MCP server's environment.
 | `SHELLPHONE_TOKEN_FILE` | one of two | none | Path to a private (`600`) file holding the token. Reread on every request. |
 | `SHELLPHONE_OP_BIN` | no | `op` on `PATH` | Absolute path to the 1Password CLI. |
 | `SHELLPHONE_PEER_TOKEN_ENV` | no | `A2A_CODEX_LOCAL_TOKEN` | Launcher only: which Gateway placeholder `--a2a-token` fills. |
+| `SHELLPHONE_EXTRA_PEER_TOKEN_OP_REFS` | no | none | Launcher only: JSON object mapping additional Gateway placeholder names to 1Password `op://` refs. Names must be uppercase environment variables and cannot overwrite existing ones. |
 
 Configure exactly one token source. Restart the bridge after rotating a
 1Password token.
